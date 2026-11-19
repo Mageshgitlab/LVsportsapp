@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS public.games (
   venue TEXT,
   first_place_team_id TEXT REFERENCES public.teams(id),
   second_place_team_id TEXT REFERENCES public.teams(id),
+  winner_points INTEGER DEFAULT 10,
+  runner_up_points INTEGER DEFAULT 5,
   notes TEXT
 );
 

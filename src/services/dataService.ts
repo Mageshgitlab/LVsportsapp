@@ -71,17 +71,21 @@ class HybridDataService implements IDataService {
     // If Supabase is available, sync to both carnival_state and individual relational tables
     const supabase = getSupabaseClient();
     if (supabase) {
-      try {
-        // 1. carnival_state (Full state for live TV sync)
-        await supabase.from(SUPABASE_TABLE).upsert(
-          {
-            id: STATE_ROW_ID,
-            data: sanitized,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'id' }
-        );
+      // 1. carnival_state (Full state for live TV sync)
+      const { error: stateError } = await supabase.from(SUPABASE_TABLE).upsert(
+        {
+          id: STATE_ROW_ID,
+          data: sanitized,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+      if (stateError) {
+        console.error('Error writing carnival_state to Supabase:', stateError);
+        throw new Error(stateError.message || 'Failed to save state to Supabase database.');
+      }
 
+      try {
         // 2. teams table
         if (sanitized.teams && sanitized.teams.length > 0) {
           const formattedTeams = sanitized.teams.map((t) => ({
@@ -121,11 +125,15 @@ class HybridDataService implements IDataService {
             venue: g.venue || '',
             first_place_team_id: g.firstPlaceTeamId || null,
             second_place_team_id: g.secondPlaceTeamId || null,
-            winner_points: g.winnerPoints ?? null,
-            runner_up_points: g.runnerUpPoints ?? null,
+            winner_points: g.winnerPoints ?? 10,
+            runner_up_points: g.runnerUpPoints ?? 5,
             notes: g.notes || '',
           }));
-          await supabase.from('games').upsert(formattedGames, { onConflict: 'id' });
+          const { error: gamesError } = await supabase.from('games').upsert(formattedGames, { onConflict: 'id' });
+          if (gamesError) {
+            const fallbackGames = formattedGames.map(({ winner_points, runner_up_points, ...rest }) => rest);
+            await supabase.from('games').upsert(fallbackGames, { onConflict: 'id' });
+          }
         }
 
         // 5. announcements table
@@ -141,7 +149,7 @@ class HybridDataService implements IDataService {
           await supabase.from('announcements').upsert(formattedAnnouncements, { onConflict: 'id' });
         }
       } catch (err) {
-        console.error('Error writing to Supabase tables:', err);
+        console.warn('Secondary Supabase table sync warning:', err);
       }
     }
   }
@@ -334,20 +342,10 @@ class HybridDataService implements IDataService {
         maxPairsPerTeam: game.maxPairsPerTeam,
         playersCount: game.playersCount || game.squadSize || (game.type === 'group' ? 1 : undefined),
         subsCount: game.subsCount ?? game.maxSubs ?? (game.type === 'group' ? 0 : undefined),
-        winnerPoints: game.winnerPoints ?? ((game.name || '').trim().toLowerCase().includes('carrom') ? 20 : 10),
-        runnerUpPoints: game.runnerUpPoints ?? ((game.name || '').trim().toLowerCase().includes('carrom') ? 10 : 5),
+        winnerPoints: game.winnerPoints ?? 10,
+        runnerUpPoints: game.runnerUpPoints ?? 5,
         scheduledTime: (game.scheduledTime || '').replace(/^Day\s+\d+\s*[·•-]\s*/i, '').trim(),
-      })).map((game: any) => {
-        if (!(game.name || '').trim().toLowerCase().includes('carrom')) return game;
-        return {
-          ...game,
-          status: 'completed',
-          firstPlaceTeamId: game.firstPlaceTeamId || 'team-a',
-          secondPlaceTeamId: game.secondPlaceTeamId || 'team-b',
-          winnerPoints: game.winnerPoints ?? 20,
-          runnerUpPoints: game.runnerUpPoints ?? 10,
-        };
-      }).concat(
+      })).concat(
         Array.isArray(raw.games)
           ? INITIAL_DATA.games.filter((seedGame) => ['game-9', 'game-10'].includes(seedGame.id) && !raw.games.some((game: any) => game.id === seedGame.id))
           : []

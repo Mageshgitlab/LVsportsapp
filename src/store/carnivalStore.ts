@@ -43,9 +43,8 @@ export function calculateLeaderboard(teams: Team[], games: Game[]): TeamScoreSta
   });
 
   games.forEach((game) => {
-    const isCarrom = (game.name || '').toLowerCase().includes('carrom');
-    const winnerPoints = game.winnerPoints ?? (isCarrom ? 20 : 10);
-    const runnerUpPoints = game.runnerUpPoints ?? (isCarrom ? 10 : 5);
+    const winnerPoints = game.winnerPoints ?? 10;
+    const runnerUpPoints = game.runnerUpPoints ?? 5;
     if (game.firstPlaceTeamId && statsMap.has(game.firstPlaceTeamId)) {
       const stat = statsMap.get(game.firstPlaceTeamId)!;
       stat.first += 1;
@@ -155,6 +154,18 @@ interface CarnivalStoreState {
   updateGame: (gameId: string, updates: Partial<Game>) => Promise<void>;
   deleteGame: (gameId: string) => Promise<void>;
   setGameResults: (gameId: string, firstPlaceTeamId: TeamId | null, secondPlaceTeamId: TeamId | null) => Promise<void>;
+  saveGameResultAndPoints: (
+    gameId: string,
+    payload: {
+      firstPlaceTeamId: TeamId | null;
+      secondPlaceTeamId: TeamId | null;
+      winnerPoints: number;
+      runnerUpPoints: number;
+      status?: GameStatus;
+    }
+  ) => Promise<void>;
+  resetGameResult: (gameId: string) => Promise<void>;
+  resetAllGameResults: () => Promise<void>;
   updateTeamScoreAdjustment: (teamId: TeamId, points: number) => Promise<void>;
   updateGamePoints: (gameId: string, winnerPoints: number, runnerUpPoints: number) => Promise<void>;
 
@@ -345,7 +356,7 @@ export const useCarnivalStore = create<CarnivalStoreState>((set, get) => ({
     const current = get().data;
     const updatedGames = current.games.map((g) => {
       if (g.id === gameId) {
-        let status: GameStatus = g.status;
+        let status: GameStatus = 'upcoming';
         if (firstPlaceTeamId && secondPlaceTeamId) {
           status = 'completed';
         } else if (firstPlaceTeamId || secondPlaceTeamId) {
@@ -360,6 +371,63 @@ export const useCarnivalStore = create<CarnivalStoreState>((set, get) => ({
       }
       return g;
     });
+    const updated: CarnivalData = { ...current, games: updatedGames };
+    await dataService.saveData(updated);
+    set({ data: updated });
+  },
+
+  saveGameResultAndPoints: async (gameId, payload) => {
+    const current = get().data;
+    const derivedStatus: GameStatus =
+      payload.status ||
+      (payload.firstPlaceTeamId && payload.secondPlaceTeamId
+        ? 'completed'
+        : payload.firstPlaceTeamId || payload.secondPlaceTeamId
+        ? 'live'
+        : 'upcoming');
+
+    const updatedGames = current.games.map((g) =>
+      g.id === gameId
+        ? {
+            ...g,
+            firstPlaceTeamId: payload.firstPlaceTeamId,
+            secondPlaceTeamId: payload.secondPlaceTeamId,
+            winnerPoints: Number.isFinite(payload.winnerPoints) ? Math.max(0, payload.winnerPoints) : 10,
+            runnerUpPoints: Number.isFinite(payload.runnerUpPoints) ? Math.max(0, payload.runnerUpPoints) : 5,
+            status: derivedStatus,
+          }
+        : g
+    );
+    const updated: CarnivalData = { ...current, games: updatedGames };
+    await dataService.saveData(updated);
+    set({ data: updated });
+  },
+
+  resetGameResult: async (gameId) => {
+    const current = get().data;
+    const updatedGames = current.games.map((g) =>
+      g.id === gameId
+        ? {
+            ...g,
+            firstPlaceTeamId: null,
+            secondPlaceTeamId: null,
+            status: 'upcoming' as GameStatus,
+          }
+        : g
+    );
+    const updated: CarnivalData = { ...current, games: updatedGames };
+    await dataService.saveData(updated);
+    set({ data: updated });
+  },
+
+  resetAllGameResults: async () => {
+    const current = get().data;
+    const updatedGames = current.games.map((g) => ({
+      ...g,
+      firstPlaceTeamId: null,
+      secondPlaceTeamId: null,
+      status: 'upcoming' as GameStatus,
+    }));
     const updated: CarnivalData = { ...current, games: updatedGames };
     await dataService.saveData(updated);
     set({ data: updated });

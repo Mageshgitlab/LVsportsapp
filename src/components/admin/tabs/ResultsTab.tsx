@@ -7,7 +7,7 @@ import { Trophy, Medal, RotateCcw, CheckCircle2, Flame, Award } from 'lucide-rea
 import confetti from 'canvas-confetti';
 
 export const ResultsTab: React.FC = () => {
-  const { data, setGameResults } = useCarnivalStore();
+  const { data, setGameResults, resetGameResult } = useCarnivalStore();
   const { games, teams } = data;
   const leaderboard = calculateLeaderboard(teams, games);
 
@@ -46,7 +46,7 @@ export const ResultsTab: React.FC = () => {
   };
 
   const handleClearResults = async (gameId: string) => {
-    await setGameResults(gameId, null, null);
+    await resetGameResult(gameId);
   };
 
   return (
@@ -89,7 +89,7 @@ export const ResultsTab: React.FC = () => {
                   </div>
                 </div>
 
-                {hasResults && (
+                {(hasResults || game.status !== 'upcoming') && (
                   <button
                     onClick={() => handleClearResults(game.id)}
                     className="p-1 text-slate-500 hover:text-slate-300 hover:bg-white/5 rounded transition-colors text-xs flex items-center gap-1 cursor-pointer"
@@ -103,7 +103,7 @@ export const ResultsTab: React.FC = () => {
 
               {/* Podium Selectors */}
               <div className="space-y-3.5 my-4">
-                {/* 1st Place (+10 pts) */}
+                {/* 1st Place */}
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold uppercase tracking-wider mb-1.5 text-amber-400">
                     <span className="flex items-center gap-1.5">
@@ -111,7 +111,7 @@ export const ResultsTab: React.FC = () => {
                       <span>1st Place Winner</span>
                     </span>
                     <span className="font-mono text-[10px] bg-amber-500/20 px-2 py-0.2 rounded border border-amber-500/30">
-                      +10 PTS
+                      +{game.winnerPoints ?? 10} PTS
                     </span>
                   </label>
                   <select
@@ -130,7 +130,7 @@ export const ResultsTab: React.FC = () => {
                   </select>
                 </div>
 
-                {/* 2nd Place (+5 pts) */}
+                {/* 2nd Place */}
                 <div>
                   <label className="flex items-center justify-between text-xs font-bold uppercase tracking-wider mb-1.5 text-slate-300">
                     <span className="flex items-center gap-1.5">
@@ -138,7 +138,7 @@ export const ResultsTab: React.FC = () => {
                       <span>2nd Place Runner-Up</span>
                     </span>
                     <span className="font-mono text-[10px] bg-slate-500/20 px-2 py-0.2 rounded border border-slate-500/30">
-                      +5 PTS
+                      +{game.runnerUpPoints ?? 5} PTS
                     </span>
                   </label>
                   <select
