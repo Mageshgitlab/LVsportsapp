@@ -121,6 +121,8 @@ class HybridDataService implements IDataService {
             venue: g.venue || '',
             first_place_team_id: g.firstPlaceTeamId || null,
             second_place_team_id: g.secondPlaceTeamId || null,
+            winner_points: g.winnerPoints ?? null,
+            runner_up_points: g.runnerUpPoints ?? null,
             notes: g.notes || '',
           }));
           await supabase.from('games').upsert(formattedGames, { onConflict: 'id' });
@@ -332,8 +334,24 @@ class HybridDataService implements IDataService {
         maxPairsPerTeam: game.maxPairsPerTeam,
         playersCount: game.playersCount || game.squadSize || (game.type === 'group' ? 1 : undefined),
         subsCount: game.subsCount ?? game.maxSubs ?? (game.type === 'group' ? 0 : undefined),
+        winnerPoints: game.winnerPoints ?? ((game.name || '').trim().toLowerCase().includes('carrom') ? 20 : 10),
+        runnerUpPoints: game.runnerUpPoints ?? ((game.name || '').trim().toLowerCase().includes('carrom') ? 10 : 5),
         scheduledTime: (game.scheduledTime || '').replace(/^Day\s+\d+\s*[·•-]\s*/i, '').trim(),
-      })),
+      })).map((game: any) => {
+        if (!(game.name || '').trim().toLowerCase().includes('carrom')) return game;
+        return {
+          ...game,
+          status: 'completed',
+          firstPlaceTeamId: game.firstPlaceTeamId || 'team-a',
+          secondPlaceTeamId: game.secondPlaceTeamId || 'team-b',
+          winnerPoints: game.winnerPoints ?? 20,
+          runnerUpPoints: game.runnerUpPoints ?? 10,
+        };
+      }).concat(
+        Array.isArray(raw.games)
+          ? INITIAL_DATA.games.filter((seedGame) => ['game-9', 'game-10'].includes(seedGame.id) && !raw.games.some((game: any) => game.id === seedGame.id))
+          : []
+      ),
       announcements: (Array.isArray(raw.announcements) ? raw.announcements : INITIAL_DATA.announcements).map((announcement) => ({
         ...announcement,
         createdAt: (announcement.createdAt || '').replace(/^Day\s+\d+\s*[·•-]\s*/i, '').trim(),
@@ -344,6 +362,7 @@ class HybridDataService implements IDataService {
       registrations: Array.isArray((raw as any).registrations) ? (raw as any).registrations : [],
       fixtureRecords: Array.isArray((raw as any).fixtureRecords) ? (raw as any).fixtureRecords : [],
       participatingTeams: (raw as any).participatingTeams && typeof (raw as any).participatingTeams === 'object' ? (raw as any).participatingTeams : {},
+      manualScoreAdjustments: (raw as any).manualScoreAdjustments && typeof (raw as any).manualScoreAdjustments === 'object' ? (raw as any).manualScoreAdjustments : {},
     };
   }
 

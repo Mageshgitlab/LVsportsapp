@@ -43,16 +43,19 @@ export function calculateLeaderboard(teams: Team[], games: Game[]): TeamScoreSta
   });
 
   games.forEach((game) => {
+    const isCarrom = (game.name || '').toLowerCase().includes('carrom');
+    const winnerPoints = game.winnerPoints ?? (isCarrom ? 20 : 10);
+    const runnerUpPoints = game.runnerUpPoints ?? (isCarrom ? 10 : 5);
     if (game.firstPlaceTeamId && statsMap.has(game.firstPlaceTeamId)) {
       const stat = statsMap.get(game.firstPlaceTeamId)!;
       stat.first += 1;
-      stat.points += 10;
+      stat.points += winnerPoints;
       stat.played += 1;
     }
     if (game.secondPlaceTeamId && statsMap.has(game.secondPlaceTeamId)) {
       const stat = statsMap.get(game.secondPlaceTeamId)!;
       stat.second += 1;
-      stat.points += 5;
+      stat.points += runnerUpPoints;
       stat.played += 1;
     }
   });
@@ -86,6 +89,14 @@ export function calculateLeaderboard(teams: Team[], games: Game[]): TeamScoreSta
   }
 
   return sortedStats;
+}
+
+export function calculateLeaderboardWithAdjustments(data: CarnivalData): TeamScoreStat[] {
+  const leaderboard = calculateLeaderboard(data.teams, data.games);
+  return leaderboard
+    .map((stat) => ({ ...stat, points: stat.points + (data.manualScoreAdjustments?.[stat.team.id] || 0) }))
+    .sort((a, b) => b.points - a.points || b.firstPlaceCount - a.firstPlaceCount || a.team.name.localeCompare(b.team.name))
+    .map((stat, index, all) => ({ ...stat, rank: index > 0 && stat.points === all[index - 1].points ? all[index - 1].rank : index + 1 }));
 }
 
 export function getEligibleSlides(data: CarnivalData): SlideConfig[] {
@@ -144,6 +155,8 @@ interface CarnivalStoreState {
   updateGame: (gameId: string, updates: Partial<Game>) => Promise<void>;
   deleteGame: (gameId: string) => Promise<void>;
   setGameResults: (gameId: string, firstPlaceTeamId: TeamId | null, secondPlaceTeamId: TeamId | null) => Promise<void>;
+  updateTeamScoreAdjustment: (teamId: TeamId, points: number) => Promise<void>;
+  updateGamePoints: (gameId: string, winnerPoints: number, runnerUpPoints: number) => Promise<void>;
 
   // New fixture workspace actions
   saveRegistration: (registration: Registration) => Promise<{ success: boolean; error?: string }>;
@@ -348,6 +361,23 @@ export const useCarnivalStore = create<CarnivalStoreState>((set, get) => ({
       return g;
     });
     const updated: CarnivalData = { ...current, games: updatedGames };
+    await dataService.saveData(updated);
+    set({ data: updated });
+  },
+
+  updateTeamScoreAdjustment: async (teamId, points) => {
+    const current = get().data;
+    const updated = { ...current, manualScoreAdjustments: { ...(current.manualScoreAdjustments || {}), [teamId]: Number.isFinite(points) ? points : 0 } };
+    await dataService.saveData(updated);
+    set({ data: updated });
+  },
+
+  updateGamePoints: async (gameId, winnerPoints, runnerUpPoints) => {
+    const current = get().data;
+    const updated = {
+      ...current,
+      games: current.games.map((game) => game.id === gameId ? { ...game, winnerPoints, runnerUpPoints } : game),
+    };
     await dataService.saveData(updated);
     set({ data: updated });
   },

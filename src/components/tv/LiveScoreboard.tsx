@@ -1,0 +1,15 @@
+import React from 'react';
+import { calculateLeaderboardWithAdjustments, useCarnivalStore } from '../../store/carnivalStore';
+import { TVFooter } from './TVFooter';
+
+export const LiveScoreboard: React.FC = () => {
+  const { data } = useCarnivalStore();
+  const standings = calculateLeaderboardWithAdjustments(data);
+  const teamName = (id?: string | null) => data.teams.find((team) => team.id === id)?.name || '—';
+  return <main className="h-full w-full overflow-hidden bg-[#07101c] text-white px-6 py-5 md:px-12 md:py-6 flex flex-col font-['Plus Jakarta Sans',sans-serif]">
+    <header className="border-b border-cyan-400/30 pb-3 mb-4"><p className="text-cyan-300 text-xs md:text-lg font-bold tracking-[0.35em] uppercase">{data.settings.eventTitle}</p><h1 className="text-3xl md:text-6xl font-black uppercase">Live scoreboard</h1></header>
+    <section><div className="flex justify-between mb-2"><h2 className="text-2xl md:text-4xl font-black tracking-[0.12em] uppercase text-amber-300">Standings</h2><span className="text-slate-400 text-xs md:text-base uppercase tracking-widest">Points</span></div><div className="rounded-xl border border-white/15 overflow-hidden bg-white/[0.04]">{standings.map((stat) => <div key={stat.team.id} className={`grid grid-cols-[4rem_1fr_auto] md:grid-cols-[6rem_1fr_auto] items-center gap-3 md:gap-6 px-4 md:px-8 py-2 md:py-3 border-b last:border-b-0 border-white/10 ${stat.rank === 1 ? 'bg-amber-400/15 ring-2 ring-inset ring-amber-300/70' : ''}`}><span className="text-2xl md:text-4xl font-black text-amber-200">#{stat.rank}</span><span className="text-xl md:text-4xl font-black uppercase truncate">{stat.team.name}</span><span className="text-2xl md:text-4xl font-black text-cyan-200 tabular-nums">{stat.points}</span></div>)}</div></section>
+    <section className="mt-4 flex-1 min-h-0"><h2 className="text-xl md:text-3xl font-black tracking-[0.12em] uppercase text-cyan-300 mb-2">Game results</h2><div className="grid grid-cols-1 md:grid-cols-2 grid-rows-5 gap-2">{data.games.map((game) => { const complete = game.status === 'completed' && game.firstPlaceTeamId && game.secondPlaceTeamId; return <div key={game.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 items-center rounded-lg border border-white/15 bg-white/[0.04] px-3 md:px-4 py-2 min-h-0"><div><div className="text-base md:text-xl font-black uppercase truncate">{game.name}</div><div className="text-slate-400 text-[10px] md:text-xs uppercase tracking-wider">{complete ? 'Completed' : 'Upcoming'}</div></div>{complete ? <div className="text-right text-[11px] md:text-sm font-bold leading-5 whitespace-nowrap"><div><span className="text-amber-300 uppercase mr-1">Winner</span>{teamName(game.firstPlaceTeamId)} <span className="text-slate-400">({game.winnerPoints ?? 10})</span></div><div><span className="text-cyan-300 uppercase mr-1">Runner-up</span>{teamName(game.secondPlaceTeamId)} <span className="text-slate-400">({game.runnerUpPoints ?? 5})</span></div></div> : <div className="text-base md:text-lg font-black uppercase text-slate-400">Upcoming</div>}</div> })}</div></section>
+    <TVFooter />
+  </main>;
+};

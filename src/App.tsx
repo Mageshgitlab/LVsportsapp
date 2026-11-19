@@ -3,6 +3,8 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useCarnivalStore } from './store/carnivalStore';
 import { TVDashboard } from './components/tv/TVDashboard';
 import { AdminPortal } from './components/admin/AdminPortal';
+import { TVLoop } from './components/tv/TVLoop';
+import { SimpleAdminV2 } from './components/admin/SimpleAdminV2';
 
 export default function App() {
   const { initialize, isLoading } = useCarnivalStore();
@@ -25,8 +27,8 @@ export default function App() {
   return (
     <HashRouter>
       <Routes>
-        <Route path="/tv" element={<TVDashboard />} />
-        <Route path="/admin" element={<AdminPortal />} />
+        <Route path="/tv" element={<TVLoop />} />
+        <Route path="/admin" element={<SimpleAdminV2 />} />
         {/* Default route points to /tv */}
         <Route path="/" element={<Navigate to="/tv" replace />} />
         <Route path="*" element={<Navigate to="/tv" replace />} />

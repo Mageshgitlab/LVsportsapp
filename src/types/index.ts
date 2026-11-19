@@ -35,6 +35,8 @@ export interface Game {
   venue: string; // e.g. 'Main Oval Arena'
   firstPlaceTeamId?: TeamId | null; // Winner (10 pts)
   secondPlaceTeamId?: TeamId | null; // Runner-up (5 pts)
+  winnerPoints?: number;
+  runnerUpPoints?: number;
   notes?: string;
   type?: FixtureMode;
   playersPerSide?: number;
@@ -195,4 +197,5 @@ export interface CarnivalData {
   registrations: Registration[];
   fixtureRecords: FixtureRecord[];
   participatingTeams: Record<string, TeamId[]>;
+  manualScoreAdjustments?: Record<TeamId, number>;
 }
