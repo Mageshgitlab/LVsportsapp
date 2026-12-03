@@ -18,14 +18,7 @@ export const LiveScoreboardLogos: React.FC = () => {
   ).length;
 
   const maxPoints = Math.max(0, ...standings.map((s) => s.points));
-  const showLegendCard = games.length % 2 === 1;
-  const totalGridCells = games.length + (showLegendCard ? 1 : 0);
-  const gridRowCount = Math.max(1, Math.ceil(totalGridCells / 2));
-
-  const openEventsCount = games.filter(
-    (g) => !(g.name || '').trim().toLowerCase().startsWith('girls')
-  ).length;
-  const girlsEventsCount = games.length - openEventsCount;
+  const gridRowCount = Math.max(1, Math.ceil(games.length / 2));
 
   return (
     <main
@@ -206,9 +199,6 @@ export const LiveScoreboardLogos: React.FC = () => {
               >
                 Game Results
               </h2>
-              <span className="text-[16px] font-bold uppercase tracking-[0.1em] text-slate-300 tabular-nums whitespace-nowrap">
-                Open: +10 / +5 PTS · Girls Events: +20 / +10 PTS
-              </span>
             </div>
 
             <div
@@ -333,41 +323,6 @@ export const LiveScoreboardLogos: React.FC = () => {
                   </div>
                 );
               })}
-
-              {showLegendCard && (
-                <div className="rounded-xl border border-amber-400/30 bg-[#10182b]/95 px-[18px] py-[10px] flex flex-col justify-between min-w-0 min-h-0 overflow-hidden">
-                  <div className="flex items-center justify-between gap-[10px] pb-[6px] border-b border-white/10 shrink-0">
-                    <h3
-                      className="text-[22px] leading-none font-black uppercase text-amber-300 truncate"
-                      style={{ fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      Scoring Guide
-                    </h3>
-                    <span className="text-[14px] leading-none font-extrabold uppercase tracking-[0.12em] text-slate-400 tabular-nums shrink-0">
-                      {games.length} Events
-                    </span>
-                  </div>
-
-                  <div className="flex-1 flex flex-col justify-center gap-[6px] pt-[4px]">
-                    <div className="flex items-center justify-between gap-[10px]">
-                      <span className="text-[19px] leading-tight font-bold text-white">
-                        Open Events ({openEventsCount})
-                      </span>
-                      <span className="text-[18px] leading-none font-black text-amber-300 tabular-nums whitespace-nowrap">
-                        1st +10 · 2nd +5 PTS
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-[10px]">
-                      <span className="text-[19px] leading-tight font-bold text-cyan-200">
-                        Girls Events ({girlsEventsCount})
-                      </span>
-                      <span className="text-[18px] leading-none font-black text-cyan-300 tabular-nums whitespace-nowrap">
-                        1st +20 · 2nd +10 PTS
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </section>
         </div>
