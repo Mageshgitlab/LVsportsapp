@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface CarnivalEmblemProps {
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -11,6 +11,12 @@ export const CarnivalEmblem: React.FC<CarnivalEmblemProps> = ({
   className = '',
   glow = true,
 }) => {
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+  const bgId = `emblemCyberBg-${uid}`;
+  const rimId = `emblemCyberRim-${uid}`;
+  const flameId = `emblemFlame-${uid}`;
+
   const sizeClasses = {
     sm: 'w-10 h-10',
     md: 'w-14 h-14',
@@ -35,17 +41,17 @@ export const CarnivalEmblem: React.FC<CarnivalEmblemProps> = ({
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <linearGradient id="emblemCyberBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={bgId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#251b16" />
             <stop offset="45%" stopColor="#130f0e" />
             <stop offset="100%" stopColor="#090808" />
           </linearGradient>
-          <linearGradient id="emblemCyberRim" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={rimId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#f4ce74" />
             <stop offset="45%" stopColor="#d4a017" />
             <stop offset="100%" stopColor="#8d6613" />
           </linearGradient>
-          <linearGradient id="emblemFlame" x1="50%" y1="100%" x2="50%" y2="0%">
+          <linearGradient id={flameId} x1="50%" y1="100%" x2="50%" y2="0%">
             <stop offset="0%" stopColor="#ff6b00" />
             <stop offset="50%" stopColor="#c1121f" />
             <stop offset="100%" stopColor="#f8cf76" />
@@ -53,13 +59,13 @@ export const CarnivalEmblem: React.FC<CarnivalEmblemProps> = ({
         </defs>
 
         {/* Outer Ring + Shield */}
-        <circle cx="50" cy="50" r="44" fill="none" stroke="url(#emblemCyberRim)" strokeWidth="3" />
+        <circle cx="50" cy="50" r="44" fill="none" stroke={`url(#${rimId})`} strokeWidth="3" />
         <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(193,18,31,0.55)" strokeWidth="1" />
 
         <polygon
           points="50,4 92,18 84,72 50,96 16,72 8,18"
-          fill="url(#emblemCyberBg)"
-          stroke="url(#emblemCyberRim)"
+          fill={`url(#${bgId})`}
+          stroke={`url(#${rimId})`}
           strokeWidth="3.5"
           strokeLinejoin="round"
         />
@@ -76,7 +82,7 @@ export const CarnivalEmblem: React.FC<CarnivalEmblemProps> = ({
         {/* Stylized crest and blades */}
         <path
           d="M50 20 L66 38 L84 32 L72 54 L86 58 L68 70 L50 84 L32 70 L14 58 L28 54 L16 32 L34 38 Z"
-          fill="url(#emblemFlame)"
+          fill={`url(#${flameId})`}
           opacity="0.95"
         />
 

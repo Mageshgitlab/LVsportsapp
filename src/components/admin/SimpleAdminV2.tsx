@@ -12,6 +12,7 @@ import {
 } from '../../lib/supabase';
 import { dataService } from '../../services/dataService';
 import { Check, Database, RotateCcw, Save, AlertTriangle } from 'lucide-react';
+import { DownloadScoreboardButton } from '../common/DownloadScoreboardButton';
 
 interface GameDraft {
   winner: string;
@@ -49,15 +50,19 @@ export const SimpleAdminV2: React.FC = () => {
 
   const cloudConnected = isSupabaseConfigured();
 
+  const isGirlsGame = (game: (typeof data.games)[number]) =>
+    (game.name || '').trim().toLowerCase().startsWith('girls');
+
   const getDraft = (game: (typeof data.games)[number]): GameDraft => {
     const existing = drafts[game.id];
     if (existing) return existing;
+    const isGirls = isGirlsGame(game);
     return {
       winner: game.firstPlaceTeamId || '',
       runner: game.secondPlaceTeamId || '',
       status: game.status || 'upcoming',
-      winnerPoints: game.winnerPoints ?? 10,
-      runnerPoints: game.runnerUpPoints ?? 5,
+      winnerPoints: game.winnerPoints ?? (isGirls ? 20 : 10),
+      runnerPoints: game.runnerUpPoints ?? (isGirls ? 10 : 5),
     };
   };
 
@@ -101,13 +106,14 @@ export const SimpleAdminV2: React.FC = () => {
 
   const handleSaveGame = async (game: (typeof data.games)[number]) => {
     const draft = getDraft(game);
+    const isGirls = isGirlsGame(game);
     setSavingGameId(game.id);
     try {
       await saveGameResultAndPoints(game.id, {
         firstPlaceTeamId: draft.winner || null,
         secondPlaceTeamId: draft.runner || null,
-        winnerPoints: Number.isFinite(draft.winnerPoints) ? Math.max(0, draft.winnerPoints) : 10,
-        runnerUpPoints: Number.isFinite(draft.runnerPoints) ? Math.max(0, draft.runnerPoints) : 5,
+        winnerPoints: Number.isFinite(draft.winnerPoints) ? Math.max(0, draft.winnerPoints) : (isGirls ? 20 : 10),
+        runnerUpPoints: Number.isFinite(draft.runnerPoints) ? Math.max(0, draft.runnerPoints) : (isGirls ? 10 : 5),
         status: draft.status,
       });
       clearDraft(game.id);
@@ -221,12 +227,17 @@ export const SimpleAdminV2: React.FC = () => {
             <span>{cloudConnected ? 'DB Connected' : 'Local Mode · Setup DB'}</span>
           </button>
 
-          <a href="#/tv" className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-black text-slate-950 uppercase">
+          <DownloadScoreboardButton />
+
+          <a
+            href="#/tv"
+            className="rounded-lg bg-cyan-500 hover:bg-cyan-400 px-4 py-2 text-sm font-black text-slate-950 uppercase whitespace-nowrap shrink-0"
+          >
             Live TV
           </a>
           <button
             onClick={() => setAdminAuthenticated(false)}
-            className="rounded-lg border border-white/15 px-3 py-2 text-sm font-bold cursor-pointer hover:bg-white/5"
+            className="rounded-lg border border-white/15 px-3 py-2 text-sm font-bold cursor-pointer hover:bg-white/5 whitespace-nowrap shrink-0"
           >
             Lock
           </button>

@@ -115,20 +115,23 @@ class HybridDataService implements IDataService {
 
         // 4. games table
         if (sanitized.games && sanitized.games.length > 0) {
-          const formattedGames = sanitized.games.map((g) => ({
-            id: g.id,
-            name: g.name,
-            category: g.category,
-            icon: g.icon || 'generic',
-            status: g.status || 'upcoming',
-            scheduled_time: g.scheduledTime || '',
-            venue: g.venue || '',
-            first_place_team_id: g.firstPlaceTeamId || null,
-            second_place_team_id: g.secondPlaceTeamId || null,
-            winner_points: g.winnerPoints ?? 10,
-            runner_up_points: g.runnerUpPoints ?? 5,
-            notes: g.notes || '',
-          }));
+          const formattedGames = sanitized.games.map((g) => {
+            const isGirlsEvent = (g.name || '').trim().toLowerCase().startsWith('girls');
+            return {
+              id: g.id,
+              name: g.name,
+              category: g.category,
+              icon: g.icon || 'generic',
+              status: g.status || 'upcoming',
+              scheduled_time: g.scheduledTime || '',
+              venue: g.venue || '',
+              first_place_team_id: g.firstPlaceTeamId || null,
+              second_place_team_id: g.secondPlaceTeamId || null,
+              winner_points: g.winnerPoints ?? (isGirlsEvent ? 20 : 10),
+              runner_up_points: g.runnerUpPoints ?? (isGirlsEvent ? 10 : 5),
+              notes: g.notes || '',
+            };
+          });
           const { error: gamesError } = await supabase.from('games').upsert(formattedGames, { onConflict: 'id' });
           if (gamesError) {
             const fallbackGames = formattedGames.map(({ winner_points, runner_up_points, ...rest }) => rest);
@@ -331,23 +334,34 @@ class HybridDataService implements IDataService {
       settings: sanitizedSettings,
       teams: raw.teams && raw.teams.length > 0 ? raw.teams : INITIAL_DATA.teams,
       members: Array.isArray(raw.members) ? raw.members : INITIAL_DATA.members,
-      games: (Array.isArray(raw.games) && raw.games.length > 0 ? raw.games : INITIAL_DATA.games).map((game: any) => ({
-        ...game,
-        type: (['football', 'volleyball', 'cricket'].includes((game.name || '').trim().toLowerCase()) ? 'group' : (game.type || 'pair')),
-        playersPerSide: game.playersPerSide || (game.type === 'group' ? game.squadSize || 1 : 2),
-        squadSize: game.squadSize || (game.type === 'group' ? 1 : undefined),
-        maxSubs: game.maxSubs ?? (game.type === 'group' ? 3 : undefined),
-        format: game.format || 'round_robin',
-        pairSize: game.pairSize || (game.playersPerSide === 1 ? 1 : 2),
-        maxPairsPerTeam: game.maxPairsPerTeam,
-        playersCount: game.playersCount || game.squadSize || (game.type === 'group' ? 1 : undefined),
-        subsCount: game.subsCount ?? game.maxSubs ?? (game.type === 'group' ? 0 : undefined),
-        winnerPoints: game.winnerPoints ?? 10,
-        runnerUpPoints: game.runnerUpPoints ?? 5,
-        scheduledTime: (game.scheduledTime || '').replace(/^Day\s+\d+\s*[·•-]\s*/i, '').trim(),
-      })).concat(
+      games: (Array.isArray(raw.games) && raw.games.length > 0 ? raw.games : INITIAL_DATA.games).map((game: any) => {
+        const isGirlsEvent = (game.name || '').trim().toLowerCase().startsWith('girls');
+        return {
+          ...game,
+          type: (['football', 'volleyball', 'cricket'].includes((game.name || '').trim().toLowerCase()) ? 'group' : (game.type || 'pair')),
+          playersPerSide: game.playersPerSide || (game.type === 'group' ? game.squadSize || 1 : 2),
+          squadSize: game.squadSize || (game.type === 'group' ? 1 : undefined),
+          maxSubs: game.maxSubs ?? (game.type === 'group' ? 3 : undefined),
+          format: game.format || 'round_robin',
+          pairSize: game.pairSize || (game.playersPerSide === 1 ? 1 : 2),
+          maxPairsPerTeam: game.maxPairsPerTeam,
+          playersCount: game.playersCount || game.squadSize || (game.type === 'group' ? 1 : undefined),
+          subsCount: game.subsCount ?? game.maxSubs ?? (game.type === 'group' ? 0 : undefined),
+          winnerPoints: game.winnerPoints ?? (isGirlsEvent ? 20 : 10),
+          runnerUpPoints: game.runnerUpPoints ?? (isGirlsEvent ? 10 : 5),
+          scheduledTime: (game.scheduledTime || '').replace(/^Day\s+\d+\s*[·•-]\s*/i, '').trim(),
+        };
+      }).concat(
         Array.isArray(raw.games)
-          ? INITIAL_DATA.games.filter((seedGame) => ['game-9', 'game-10'].includes(seedGame.id) && !raw.games.some((game: any) => game.id === seedGame.id))
+          ? INITIAL_DATA.games.filter(
+              (seedGame) =>
+                ['game-9', 'game-10', 'game-11'].includes(seedGame.id) &&
+                !raw.games.some(
+                  (game: any) =>
+                    game.id === seedGame.id ||
+                    (game.name || '').trim().toLowerCase() === seedGame.name.trim().toLowerCase()
+                )
+            )
           : []
       ),
       announcements: (Array.isArray(raw.announcements) ? raw.announcements : INITIAL_DATA.announcements).map((announcement) => ({

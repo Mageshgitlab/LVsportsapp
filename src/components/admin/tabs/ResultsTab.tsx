@@ -55,7 +55,7 @@ export const ResultsTab: React.FC = () => {
         <div>
           <h2 className="text-xl font-black text-white font-['Outfit']">Results & Points Calculator</h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Assign 1st place (+10 pts) and 2nd place (+5 pts) winners per game. Points and leaderboard calculate automatically.
+            Assign 1st place (+10 pts open / +20 pts girls) and 2nd place (+5 pts open / +10 pts girls) winners per game. Points and leaderboard calculate automatically.
           </p>
         </div>
       </div>
@@ -64,6 +64,9 @@ export const ResultsTab: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {games.map((game) => {
           const hasResults = Boolean(game.firstPlaceTeamId || game.secondPlaceTeamId);
+          const isGirlsEvent = (game.name || '').trim().toLowerCase().startsWith('girls');
+          const winPts = game.winnerPoints ?? (isGirlsEvent ? 20 : 10);
+          const runPts = game.runnerUpPoints ?? (isGirlsEvent ? 10 : 5);
 
           return (
             <div
@@ -111,7 +114,7 @@ export const ResultsTab: React.FC = () => {
                       <span>1st Place Winner</span>
                     </span>
                     <span className="font-mono text-[10px] bg-amber-500/20 px-2 py-0.2 rounded border border-amber-500/30">
-                      +{game.winnerPoints ?? 10} PTS
+                      +{winPts} PTS
                     </span>
                   </label>
                   <select
@@ -138,7 +141,7 @@ export const ResultsTab: React.FC = () => {
                       <span>2nd Place Runner-Up</span>
                     </span>
                     <span className="font-mono text-[10px] bg-slate-500/20 px-2 py-0.2 rounded border border-slate-500/30">
-                      +{game.runnerUpPoints ?? 5} PTS
+                      +{runPts} PTS
                     </span>
                   </label>
                   <select

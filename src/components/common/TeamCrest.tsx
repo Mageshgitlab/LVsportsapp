@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Team } from '../../types';
 import { TEAM_STYLES } from '../../theme/theme';
 
@@ -15,6 +15,11 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({
   className = '',
   glow = true,
 }) => {
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+  const rimGradId = `grad-crest-rim-${team.id}-${uid}`;
+  const bgGradId = `grad-crest-bg-${team.id}-${uid}`;
+
   const sizeMap = {
     sm: 'w-10 h-10',
     md: 'w-16 h-16',
@@ -177,13 +182,13 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <linearGradient id={`grad-crest-rim-${team.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FFFFFF" />
             <stop offset="30%" stopColor={primary} />
             <stop offset="70%" stopColor={secondary} />
             <stop offset="100%" stopColor="#0B0F28" />
           </linearGradient>
-          <linearGradient id={`grad-crest-bg-${team.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={bgGradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#1B234A" />
             <stop offset="50%" stopColor="#0F1433" />
             <stop offset="100%" stopColor="#06091A" />
@@ -193,8 +198,8 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({
         {/* Outer Angular Shield Frame */}
         <polygon
           points="52,4 94,18 86,72 52,98 18,72 10,18"
-          fill={`url(#grad-crest-bg-${team.id})`}
-          stroke={`url(#grad-crest-rim-${team.id})`}
+          fill={`url(#${bgGradId})`}
+          stroke={`url(#${rimGradId})`}
           strokeWidth="3.5"
           strokeLinejoin="round"
         />

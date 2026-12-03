@@ -43,8 +43,9 @@ export function calculateLeaderboard(teams: Team[], games: Game[]): TeamScoreSta
   });
 
   games.forEach((game) => {
-    const winnerPoints = game.winnerPoints ?? 10;
-    const runnerUpPoints = game.runnerUpPoints ?? 5;
+    const isGirlsEvent = (game.name || '').trim().toLowerCase().startsWith('girls');
+    const winnerPoints = game.winnerPoints ?? (isGirlsEvent ? 20 : 10);
+    const runnerUpPoints = game.runnerUpPoints ?? (isGirlsEvent ? 10 : 5);
     if (game.firstPlaceTeamId && statsMap.has(game.firstPlaceTeamId)) {
       const stat = statsMap.get(game.firstPlaceTeamId)!;
       stat.first += 1;
@@ -386,18 +387,18 @@ export const useCarnivalStore = create<CarnivalStoreState>((set, get) => ({
         ? 'live'
         : 'upcoming');
 
-    const updatedGames = current.games.map((g) =>
-      g.id === gameId
-        ? {
-            ...g,
-            firstPlaceTeamId: payload.firstPlaceTeamId,
-            secondPlaceTeamId: payload.secondPlaceTeamId,
-            winnerPoints: Number.isFinite(payload.winnerPoints) ? Math.max(0, payload.winnerPoints) : 10,
-            runnerUpPoints: Number.isFinite(payload.runnerUpPoints) ? Math.max(0, payload.runnerUpPoints) : 5,
-            status: derivedStatus,
-          }
-        : g
-    );
+    const updatedGames = current.games.map((g) => {
+      if (g.id !== gameId) return g;
+      const isGirlsEvent = (g.name || '').trim().toLowerCase().startsWith('girls');
+      return {
+        ...g,
+        firstPlaceTeamId: payload.firstPlaceTeamId,
+        secondPlaceTeamId: payload.secondPlaceTeamId,
+        winnerPoints: Number.isFinite(payload.winnerPoints) ? Math.max(0, payload.winnerPoints) : (isGirlsEvent ? 20 : 10),
+        runnerUpPoints: Number.isFinite(payload.runnerUpPoints) ? Math.max(0, payload.runnerUpPoints) : (isGirlsEvent ? 10 : 5),
+        status: derivedStatus,
+      };
+    });
     const updated: CarnivalData = { ...current, games: updatedGames };
     await dataService.saveData(updated);
     set({ data: updated });
